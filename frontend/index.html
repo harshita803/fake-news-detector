@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Verifier — Fake News Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F2EFE6;
+    --paper-dark:#E8E3D5;
+    --ink:#1A1A18;
+    --ink-soft:#4A473F;
+    --rule:#C9C3B3;
+    --red:#B23A2E;
+    --green:#2F6F4E;
+    --gray:#8A8474;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Source Serif 4', Georgia, serif;
+    display:flex;
+    justify-content:center;
+    padding:48px 20px 80px;
+  }
+  .sheet{
+    width:100%;
+    max-width:680px;
+  }
+  .masthead{
+    text-align:center;
+    border-bottom:3px double var(--ink);
+    padding-bottom:14px;
+    margin-bottom:6px;
+  }
+  .masthead .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    display:flex;
+    justify-content:space-between;
+  }
+  .masthead h1{
+    font-size:44px;
+    font-weight:700;
+    margin:8px 0 2px;
+    letter-spacing:.01em;
+  }
+  .masthead .tagline{
+    font-style:italic;
+    color:var(--ink-soft);
+    font-size:15px;
+    margin:0;
+  }
+  .case-meta{
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:.05em;
+    margin:14px 0 28px;
+    border-bottom:1px solid var(--rule);
+    padding-bottom:10px;
+  }
+  label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:8px;
+  }
+  textarea{
+    width:100%;
+    min-height:150px;
+    padding:16px;
+    font-family:'Source Serif 4', Georgia, serif;
+    font-size:16px;
+    line-height:1.5;
+    background:#fff;
+    border:1px solid var(--ink);
+    border-radius:2px;
+    resize:vertical;
+    color:var(--ink);
+  }
+  textarea:focus{
+    outline:2px solid var(--ink-soft);
+    outline-offset:1px;
+  }
+  .char-count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--gray);
+    text-align:right;
+    margin-top:6px;
+  }
+  .actions{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    margin-top:18px;
+  }
+  button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    padding:13px 26px;
+    border-radius:2px;
+    cursor:pointer;
+    transition:transform .12s ease, background .12s ease;
+  }
+  button:hover:not(:disabled){ background:#000; transform:translateY(-1px); }
+  button:disabled{ opacity:.5; cursor:default; }
+  .api-config{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--gray);
+  }
+  .api-config input{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    border:1px solid var(--rule);
+    background:transparent;
+    padding:3px 6px;
+    width:170px;
+    color:var(--ink-soft);
+  }
+  .status-line{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:14px;
+    min-height:16px;
+  }
+  .error-banner{
+    margin-top:18px;
+    border:1px solid var(--red);
+    background:#FBEDEB;
+    color:var(--red);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    padding:12px 14px;
+    border-radius:2px;
+  }
+
+  /* ---- Verdict report ---- */
+  .report{
+    margin-top:40px;
+    border-top:1px solid var(--ink);
+    padding-top:28px;
+    position:relative;
+  }
+  .report-heading{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:18px;
+  }
+  .verdict-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    flex-wrap:wrap;
+  }
+  .verdict-quote{
+    flex:1;
+    min-width:220px;
+    font-style:italic;
+    color:var(--ink-soft);
+    font-size:15px;
+    line-height:1.5;
+    border-left:2px solid var(--rule);
+    padding-left:14px;
+  }
+  .stamp{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:26px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    border:4px solid currentColor;
+    border-radius:6px;
+    padding:10px 20px;
+    display:inline-block;
+    transform:rotate(-6deg) scale(0.8);
+    opacity:0;
+    white-space:nowrap;
+    animation:stamp-in .4s cubic-bezier(.2,.9,.3,1.4) forwards;
+    animation-delay:.15s;
+  }
+  .stamp.fake{ color:var(--red); }
+  .stamp.real{ color:var(--green); }
+  @keyframes stamp-in{
+    0%{ opacity:0; transform:rotate(-6deg) scale(1.6); }
+    60%{ opacity:1; transform:rotate(-6deg) scale(0.92); }
+    100%{ opacity:1; transform:rotate(-6deg) scale(1); }
+  }
+
+  .vote-summary{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:16px;
+  }
+
+  table.breakdown{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:24px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+  table.breakdown th{
+    text-align:left;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    font-size:11px;
+    color:var(--ink-soft);
+    border-bottom:1px solid var(--ink);
+    padding:8px 6px;
+  }
+  table.breakdown td{
+    padding:10px 6px;
+    border-bottom:1px solid var(--rule);
+  }
+  .pred-tag{
+    font-weight:600;
+  }
+  .pred-tag.fake{ color:var(--red); }
+  .pred-tag.real{ color:var(--green); }
+  .conf-bar-track{
+    width:100%;
+    background:var(--paper-dark);
+    height:6px;
+    border-radius:3px;
+    overflow:hidden;
+  }
+  .conf-bar-fill{
+    height:100%;
+    background:var(--ink-soft);
+  }
+
+  .footnote{
+    margin-top:36px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--gray);
+    line-height:1.6;
+    border-top:1px solid var(--rule);
+    padding-top:14px;
+  }
+
+  @media (max-width:480px){
+    .masthead h1{ font-size:32px; }
+    .stamp{ font-size:20px; padding:8px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="masthead">
+    <div class="eyebrow"><span>ML CASE FILE</span><span id="today"></span></div>
+    <h1>The Verifier</h1>
+    <p class="tagline">Four independent models cross-examine your headline.</p>
+  </div>
+
+  <div class="case-meta">
+    <span>MODEL PANEL: LOGISTIC REGRESSION · DECISION TREE · GRADIENT BOOSTING · RANDOM FOREST</span>
+  </div>
+
+  <label for="newsText">Submit the text under review</label>
+  <textarea id="newsText" placeholder="Paste a headline or article excerpt here..."></textarea>
+  <div class="char-count" id="charCount">0 characters</div>
+
+  <div class="actions">
+    <button id="submitBtn" type="button">Run analysis</button>
+    <span class="api-config">
+      API: <input id="apiBase" value="http://localhost:5000/api" spellcheck="false" />
+    </span>
+  </div>
+
+  <div class="status-line" id="statusLine"></div>
+  <div id="errorBanner"></div>
+  <div id="reportArea"></div>
+
+  <div class="footnote">
+    This tool runs a TF-IDF + classical ML pipeline trained on labeled news data. It flags
+    linguistic patterns associated with fabricated news (sensational phrasing, unverifiable claims,
+    clickbait structure) — it does not fact-check claims against real-world sources. Treat the
+    verdict as one signal, not a final judgment.
+  </div>
+</div>
+
+<script>
+  const textarea = document.getElementById('newsText');
+  const charCount = document.getElementById('charCount');
+  const submitBtn = document.getElementById('submitBtn');
+  const statusLine = document.getElementById('statusLine');
+  const errorBanner = document.getElementById('errorBanner');
+  const reportArea = document.getElementById('reportArea');
+  const apiBaseInput = document.getElementById('apiBase');
+
+  document.getElementById('today').textContent = new Date().toLocaleDateString('en-US', {
+    year: 'numeric', month: 'short', day: '2-digit'
+  });
+
+  textarea.addEventListener('input', () => {
+    charCount.textContent = `${textarea.value.length} characters`;
+  });
+
+  submitBtn.addEventListener('click', runAnalysis);
+  textarea.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.ctrlKey) runAnalysis();
+  });
+
+  async function runAnalysis() {
+    const text = textarea.value.trim();
+    errorBanner.innerHTML = '';
+    reportArea.innerHTML = '';
+
+    if (!text) {
+      showError('Enter some text before running the analysis.');
+      return;
+    }
+
+    const apiBase = apiBaseInput.value.trim().replace(/\/$/, '');
+    submitBtn.disabled = true;
+    statusLine.textContent = 'Cross-examining with 4 models…';
+
+    try {
+      const res = await fetch(`${apiBase}/predict`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || `Request failed (${res.status}).`);
+        statusLine.textContent = '';
+        return;
+      }
+
+      renderReport(data);
+      statusLine.textContent = 'Analysis complete.';
+    } catch (err) {
+      showError(
+        `Could not reach the API at ${apiBase}. Is the Flask server running ` +
+        `(python app.py) and is the API address above correct?`
+      );
+      statusLine.textContent = '';
+    } finally {
+      submitBtn.disabled = false;
+    }
+  }
+
+  function showError(message) {
+    errorBanner.innerHTML = `<div class="error-banner">${escapeHtml(message)}</div>`;
+  }
+
+  function renderReport(data) {
+    const isFake = data.final_verdict === 'Fake';
+    const stampClass = isFake ? 'fake' : 'real';
+    const stampText = isFake ? 'Fake' : 'Verified';
+
+    const rows = Object.entries(data.model_predictions).map(([name, r]) => {
+      const tagClass = r.prediction === 'Fake' ? 'fake' : 'real';
+      const conf = r.confidence != null ? `${r.confidence}%` : '—';
+      const width = r.confidence != null ? r.confidence : 0;
+      return `
+        <tr>
+          <td>${escapeHtml(name)}</td>
+          <td><span class="pred-tag ${tagClass}">${r.prediction}</span></td>
+          <td>
+            <div class="conf-bar-track"><div class="conf-bar-fill" style="width:${width}%"></div></div>
+          </td>
+          <td>${conf}</td>
+        </tr>`;
+    }).join('');
+
+    reportArea.innerHTML = `
+      <div class="report">
+        <div class="report-heading">Verdict</div>
+        <div class="verdict-row">
+          <div class="verdict-quote">&ldquo;${escapeHtml(truncate(data.input_text, 160))}&rdquo;</div>
+          <div class="stamp ${stampClass}">${stampText}</div>
+        </div>
+        <div class="vote-summary">
+          ${data.vote_summary.real_votes} of ${data.vote_summary.total_models} models voted Real ·
+          ${data.vote_summary.fake_votes} voted Fake
+        </div>
+        <table class="breakdown">
+          <thead>
+            <tr><th>Model</th><th>Prediction</th><th>Confidence</th><th></th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function truncate(str, n) {
+    return str.length > n ? str.slice(0, n).trim() + '…' : str;
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Trained model artifacts (regenerate with train_model.py; too large/derived for git)
+backend/models/*.pkl
+backend/models/metrics.json
+
+# Raw dataset (download separately, see data/README.md)
+data/Fake.csv
+data/True.csv
+data/manual_testing.csv
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+*.egg-info/
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
